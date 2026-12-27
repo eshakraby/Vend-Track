@@ -1,0 +1,15 @@
+{
+  "name": "vend-track",
+  "version": "1.0.0",
+  "description": "Vend-Track: Vending Machine Management & Transaction System",
+  "private": true,
+  "scripts": {
+    "dev": "node dev.js",
+    "install:all": "npm install --prefix server && npm install --prefix client",
+    "seed": "npm run seed --prefix server",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "start:server": "npm start --prefix server",
+    "build:client": "npm run build --prefix client"
+  }
+}
