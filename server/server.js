@@ -19,10 +19,26 @@ seedDatabase({ reset: false });
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const HOST = '0.0.0.0';
+
+const defaultOrigins = [
+  'http://localhost:5173',
+  'https://vend-track-kappa.vercel.app',
+];
+const envOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+const allowedOrigins = Array.from(new Set([...defaultOrigins, ...envOrigins]));
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );
@@ -48,8 +64,8 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Vend-Track API server running on http://localhost:${PORT}`);
+  app.listen(PORT, HOST, () => {
+    console.log(`Vend-Track API server running on http://${HOST}:${PORT}`);
   });
 }
 
