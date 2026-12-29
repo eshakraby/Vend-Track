@@ -30,7 +30,7 @@ const NAV_ITEMS = [
 
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { user, logout } = useAuth();
+  const { user, isEvaluator, logout } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -118,17 +118,38 @@ export default function DashboardLayout() {
           </div>
 
           <div className="topbar-right">
+            {isEvaluator && (
+              <span className="badge badge-info">Read-Only Evaluator Mode</span>
+            )}
             <div className="admin-chip">
               <div className="admin-avatar">{initials}</div>
               <div className="admin-meta">
                 <span className="admin-name">{user?.name || 'Administrator'}</span>
-                <span className="admin-role">{user?.email || 'admin'}</span>
+                <span className="admin-role">
+                  {isEvaluator ? 'Evaluator (Read-Only)' : user?.email || 'admin'}
+                </span>
               </div>
             </div>
           </div>
         </header>
 
         <main className="content-area">
+          {isEvaluator && (
+            <div
+              className="no-print"
+              style={{
+                marginBottom: 18,
+                padding: '10px 14px',
+                borderRadius: 10,
+                backgroundColor: 'var(--blue-50)',
+                border: '1px solid #bfdbfe',
+                color: '#1e40af',
+                fontSize: '0.84rem',
+              }}
+            >
+              <strong>Project Evaluator Demo Mode:</strong> You can inspect all dashboards, machines, products, inventory, transactions, monitoring, and reports. Creating, editing, or deleting records is restricted to administrators.
+            </div>
+          )}
           <Outlet />
         </main>
       </div>

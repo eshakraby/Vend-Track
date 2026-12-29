@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Search, Edit2, Trash2, DollarSign, Boxes, AlertTriangle } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
 import Modal from '../components/Modal';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
@@ -24,6 +25,7 @@ const CATEGORIES = ['Beverages', 'Snacks', 'Healthy', 'Dairy & Coffee', 'Confect
 
 export default function ProductsPage() {
   const { showToast } = useToast();
+  const { isEvaluator } = useAuth();
   const [products, setProducts] = useState([]);
   const [machines, setMachines] = useState([]);
   const [categories, setCategories] = useState(CATEGORIES);
@@ -213,9 +215,11 @@ export default function ProductsPage() {
           <h2 style={{ fontSize: '1.35rem', fontWeight: 700 }}>Product Management</h2>
           <p className="page-subtitle">Manage vending catalog, pricing, expiry dates, and machine assignments.</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openCreateModal}>
-          <Plus size={17} /> Add Product
-        </button>
+        {!isEvaluator && (
+          <button type="button" className="btn btn-primary" onClick={openCreateModal}>
+            <Plus size={17} /> Add Product
+          </button>
+        )}
       </div>
 
       <div className="card">
@@ -277,7 +281,7 @@ export default function ProductsPage() {
                   <th>Min Level</th>
                   <th>Expiry Date</th>
                   <th>Assigned Machines</th>
-                  <th>Actions</th>
+                  {!isEvaluator && <th>Actions</th>}
                 </tr>
               </thead>
               <tbody>
@@ -315,45 +319,47 @@ export default function ProductsPage() {
                         </div>
                       )}
                     </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 6 }}>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          title="Manage Stock"
-                          onClick={() => openStockModal(p)}
-                        >
-                          <Boxes size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          title="Update Price"
-                          onClick={() => {
-                            setPriceModalProduct(p);
-                            setNewPrice(String(p.price));
-                          }}
-                        >
-                          <DollarSign size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icon"
-                          title="Edit Product"
-                          onClick={() => openEditModal(p)}
-                        >
-                          <Edit2 size={15} />
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-icon danger"
-                          title="Delete Product"
-                          onClick={() => handleDelete(p)}
-                        >
-                          <Trash2 size={15} />
-                        </button>
-                      </div>
-                    </td>
+                    {!isEvaluator && (
+                      <td>
+                        <div style={{ display: 'flex', gap: 6 }}>
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            title="Manage Stock"
+                            onClick={() => openStockModal(p)}
+                          >
+                            <Boxes size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            title="Update Price"
+                            onClick={() => {
+                              setPriceModalProduct(p);
+                              setNewPrice(String(p.price));
+                            }}
+                          >
+                            <DollarSign size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-icon"
+                            title="Edit Product"
+                            onClick={() => openEditModal(p)}
+                          >
+                            <Edit2 size={15} />
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-icon danger"
+                            title="Delete Product"
+                            onClick={() => handleDelete(p)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

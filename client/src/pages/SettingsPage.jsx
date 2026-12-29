@@ -6,7 +6,7 @@ import { useToast } from '../hooks/useToast';
 import LoadingState from '../components/LoadingState';
 
 export default function SettingsPage() {
-  const { updateUser } = useAuth();
+  const { isEvaluator, updateUser } = useAuth();
   const { showToast } = useToast();
 
   const [loading, setLoading] = useState(true);
@@ -96,8 +96,9 @@ export default function SettingsPage() {
         <div className="card">
           <div className="card-header">
             <h3 className="card-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <User size={18} color="var(--blue-600)" /> Admin Profile
+              <User size={18} color="var(--blue-600)" /> Account Profile
             </h3>
+            {isEvaluator && <span className="badge badge-info">Read-Only</span>}
           </div>
           <form onSubmit={handleProfileSave}>
             <div className="form-group">
@@ -107,6 +108,7 @@ export default function SettingsPage() {
                 className="input"
                 value={profile.name}
                 onChange={(e) => setProfile({ ...profile, name: e.target.value })}
+                disabled={isEvaluator}
                 required
               />
             </div>
@@ -117,12 +119,15 @@ export default function SettingsPage() {
                 className="input"
                 value={profile.email}
                 onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                disabled={isEvaluator}
                 required
               />
             </div>
-            <button type="submit" className="btn btn-primary" disabled={savingProfile}>
-              <Save size={16} /> {savingProfile ? 'Saving...' : 'Save Profile'}
-            </button>
+            {!isEvaluator && (
+              <button type="submit" className="btn btn-primary" disabled={savingProfile}>
+                <Save size={16} /> {savingProfile ? 'Saving...' : 'Save Profile'}
+              </button>
+            )}
           </form>
         </div>
 
@@ -133,42 +138,50 @@ export default function SettingsPage() {
               <KeyRound size={18} color="var(--teal-600)" /> Change Password
             </h3>
           </div>
-          {passwordError && <div className="form-error">{passwordError}</div>}
-          <form onSubmit={handlePasswordChange}>
-            <div className="form-group">
-              <label className="form-label">Current Password</label>
-              <input
-                type="password"
-                className="input"
-                value={passwords.currentPassword}
-                onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label">New Password</label>
-              <input
-                type="password"
-                className="input"
-                value={passwords.newPassword}
-                onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
-                required
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Confirm New Password</label>
-              <input
-                type="password"
-                className="input"
-                value={passwords.confirmPassword}
-                onChange={(e) => setPasswords({ ...passwords, confirmPassword: e.target.value })}
-                required
-              />
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={savingPassword}>
-              {savingPassword ? 'Updating...' : 'Update Password'}
-            </button>
-          </form>
+          {isEvaluator ? (
+            <p style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+              Password changes and profile edits are disabled in Project Evaluator Demo Mode.
+            </p>
+          ) : (
+            <>
+              {passwordError && <div className="form-error">{passwordError}</div>}
+              <form onSubmit={handlePasswordChange}>
+                <div className="form-group">
+                  <label className="form-label">Current Password</label>
+                  <input
+                    type="password"
+                    className="input"
+                    value={passwords.currentPassword}
+                    onChange={(e) => setPasswords({ ...passwords, currentPassword: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">New Password</label>
+                  <input
+                    type="password"
+                    className="input"
+                    value={passwords.newPassword}
+                    onChange={(e) => setPasswords({ ...passwords, newPassword: e.target.value })}
+                    required
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Confirm New Password</label>
+                  <input
+                    type="password"
+                    className="input"
+                    value={passwords.confirmPassword}
+                    onChange={(e) => setPasswords({ ...passwords, confirmPassword: e.target.value })}
+                    required
+                  />
+                </div>
+                <button type="submit" className="btn btn-primary" disabled={savingPassword}>
+                  {savingPassword ? 'Updating...' : 'Update Password'}
+                </button>
+              </form>
+            </>
+          )}
         </div>
       </div>
 

@@ -5,14 +5,14 @@ const {
   createTransaction,
   cancelTransaction,
 } = require('../controllers/transactionController');
-const { authenticateToken } = require('../middleware/authMiddleware');
+const { authenticateToken, requireAdmin } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 router.use(authenticateToken);
 router.get('/', getTransactions);
 router.get('/:id', getTransactionById);
-router.post('/', createTransaction);
-router.patch('/:id/cancel', cancelTransaction);
+router.post('/', requireAdmin, createTransaction);
+router.patch('/:id/cancel', requireAdmin, cancelTransaction);
 
 module.exports = router;

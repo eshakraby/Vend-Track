@@ -7,16 +7,16 @@ const {
   updateProductPrice,
   deleteProduct,
 } = require('../controllers/productController');
-const { authenticateToken } = require('../middleware/authMiddleware');
+const { authenticateToken, requireAdmin } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 router.use(authenticateToken);
 router.get('/', getAllProducts);
 router.get('/:id', getProductById);
-router.post('/', createProduct);
-router.put('/:id', updateProduct);
-router.patch('/:id/price', updateProductPrice);
-router.delete('/:id', deleteProduct);
+router.post('/', requireAdmin, createProduct);
+router.put('/:id', requireAdmin, updateProduct);
+router.patch('/:id/price', requireAdmin, updateProductPrice);
+router.delete('/:id', requireAdmin, deleteProduct);
 
 module.exports = router;

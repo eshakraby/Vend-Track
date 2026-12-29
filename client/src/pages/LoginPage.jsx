@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Cpu, Eye, EyeOff, Lock, Mail, LogIn } from 'lucide-react';
+import { Cpu, Eye, EyeOff, Lock, Mail, LogIn, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../hooks/useToast';
 import { getErrorMessage } from '../services/api';
+
+const EVALUATOR_DEMO = {
+  email: 'evaluator@vendtrack.com',
+  password: 'Evaluator123!',
+};
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -46,6 +51,20 @@ export default function LoginPage() {
       navigate('/dashboard');
     } catch (err) {
       setError(getErrorMessage(err, 'Login failed. Please check your credentials.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEvaluatorLogin = async () => {
+    setError('');
+    setSubmitting(true);
+    try {
+      await login(EVALUATOR_DEMO.email, EVALUATOR_DEMO.password);
+      showToast('Signed in with Project Evaluator (Read-Only) access.');
+      navigate('/dashboard');
+    } catch (err) {
+      setError(getErrorMessage(err, 'Evaluator demo login failed. Please try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -158,10 +177,64 @@ export default function LoginPage() {
           </button>
         </form>
 
+        {/* Project Evaluator Demo Access */}
         <div
           style={{
-            marginTop: 22,
-            paddingTop: 16,
+            marginTop: 20,
+            padding: '14px 16px',
+            borderRadius: 10,
+            backgroundColor: 'var(--blue-50)',
+            border: '1px solid #bfdbfe',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+            <ShieldCheck size={17} color="var(--blue-600)" />
+            <strong style={{ fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+              Project Evaluator Demo Access
+            </strong>
+            <span className="badge badge-info" style={{ marginLeft: 'auto' }}>Read-Only</span>
+          </div>
+          <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginBottom: 10 }}>
+            For university evaluation: explore the live dashboard, machines, products, inventory, transactions, monitoring, and reports without modify permissions.
+          </p>
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #dbeafe',
+              borderRadius: 8,
+              padding: '8px 10px',
+              fontSize: '0.79rem',
+              marginBottom: 10,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 3,
+            }}
+          >
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Demo Email: </span>
+              <code style={{ fontWeight: 600 }}>{EVALUATOR_DEMO.email}</code>
+            </div>
+            <div>
+              <span style={{ color: 'var(--text-muted)' }}>Demo Password: </span>
+              <code style={{ fontWeight: 600 }}>{EVALUATOR_DEMO.password}</code>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ width: '100%', borderColor: '#93c5fd', color: 'var(--blue-700)', fontWeight: 600 }}
+            onClick={handleEvaluatorLogin}
+            disabled={submitting}
+          >
+            <ShieldCheck size={16} />
+            {submitting ? 'Signing in...' : 'Login as Evaluator'}
+          </button>
+        </div>
+
+        <div
+          style={{
+            marginTop: 18,
+            paddingTop: 14,
             borderTop: '1px solid var(--border-color)',
             fontSize: '0.78rem',
             color: 'var(--text-muted)',

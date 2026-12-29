@@ -32,4 +32,13 @@ function authenticateToken(req, res, next) {
   }
 }
 
-module.exports = { authenticateToken };
+function requireAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'admin') {
+    return res.status(403).json({
+      message: 'Read-only evaluator access: write operations are restricted to administrators.',
+    });
+  }
+  next();
+}
+
+module.exports = { authenticateToken, requireAdmin };

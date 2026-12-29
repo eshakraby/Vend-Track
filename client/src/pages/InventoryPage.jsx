@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Boxes, Search, PlusCircle, AlertTriangle, Download, History } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
 import Modal from '../components/Modal';
 import StatusBadge from '../components/StatusBadge';
 import LoadingState from '../components/LoadingState';
@@ -10,6 +11,7 @@ import { exportToCsv, formatCurrency, formatDateTime } from '../utils/formatters
 
 export default function InventoryPage() {
   const { showToast } = useToast();
+  const { isEvaluator } = useAuth();
   const [activeTab, setActiveTab] = useState('stock'); // 'stock' | 'alerts' | 'history'
   const [inventory, setInventory] = useState([]);
   const [alerts, setAlerts] = useState([]);
@@ -147,9 +149,11 @@ export default function InventoryPage() {
           <button type="button" className="btn btn-secondary" onClick={handleExportInventoryCsv}>
             <Download size={16} /> Export Inventory Report
           </button>
-          <button type="button" className="btn btn-primary" onClick={() => openStockModal(null, 'Stock In')}>
-            <PlusCircle size={17} /> Update / Assign Stock
-          </button>
+          {!isEvaluator && (
+            <button type="button" className="btn btn-primary" onClick={() => openStockModal(null, 'Stock In')}>
+              <PlusCircle size={17} /> Update / Assign Stock
+            </button>
+          )}
         </div>
       </div>
 
@@ -234,7 +238,7 @@ export default function InventoryPage() {
                     <th>Quantity</th>
                     <th>Min Level</th>
                     <th>Status</th>
-                    <th>Actions</th>
+                    {!isEvaluator && <th>Actions</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -259,31 +263,33 @@ export default function InventoryPage() {
                           status={item.quantity === 0 ? 'Out of Stock' : item.is_low_stock ? 'Low Stock' : 'Healthy'}
                         />
                       </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => openStockModal(item, 'Stock In')}
-                          >
-                            + In
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => openStockModal(item, 'Stock Out')}
-                          >
-                            - Out
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => openStockModal(item, 'Adjustment')}
-                          >
-                            Adjust
-                          </button>
-                        </div>
-                      </td>
+                      {!isEvaluator && (
+                        <td>
+                          <div style={{ display: 'flex', gap: 6 }}>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => openStockModal(item, 'Stock In')}
+                            >
+                              + In
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => openStockModal(item, 'Stock Out')}
+                            >
+                              - Out
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm"
+                              onClick={() => openStockModal(item, 'Adjustment')}
+                            >
+                              Adjust
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>
@@ -303,7 +309,7 @@ export default function InventoryPage() {
                     <th>Product</th>
                     <th>Current Qty</th>
                     <th>Min Threshold</th>
-                    <th>Action</th>
+                    {!isEvaluator && <th>Action</th>}
                   </tr>
                 </thead>
                 <tbody>
@@ -317,15 +323,17 @@ export default function InventoryPage() {
                         <strong style={{ marginLeft: 6 }}>{a.quantity}</strong>
                       </td>
                       <td>{a.minimum_stock_level}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          onClick={() => openStockModal(a, 'Stock In')}
-                        >
-                          Restock Now
-                        </button>
-                      </td>
+                      {!isEvaluator && (
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => openStockModal(a, 'Stock In')}
+                          >
+                            Restock Now
+                          </button>
+                        </td>
+                      )}
                     </tr>
                   ))}
                 </tbody>

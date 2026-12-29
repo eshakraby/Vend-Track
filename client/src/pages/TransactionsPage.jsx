@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ShoppingCart, Search, CheckCircle2, RotateCcw } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
 import StatusBadge from '../components/StatusBadge';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
@@ -16,6 +17,7 @@ function makeIdempotencyKey() {
 
 export default function TransactionsPage() {
   const { showToast } = useToast();
+  const { isEvaluator } = useAuth();
   const [transactions, setTransactions] = useState([]);
   const [machines, setMachines] = useState([]);
   const [inventory, setInventory] = useState([]);
@@ -171,12 +173,20 @@ export default function TransactionsPage() {
             <ShoppingCart size={18} color="var(--blue-600)" />
             Simulate Vending Machine Purchase
           </h3>
-          <span className="badge badge-info">Simulated Payment Mode</span>
+          <span className="badge badge-info">
+            {isEvaluator ? 'Read-Only Demo Mode' : 'Simulated Payment Mode'}
+          </span>
         </div>
 
-        {simError && <div className="form-error">{simError}</div>}
+        {isEvaluator ? (
+          <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+            Simulating new transactions is disabled for the Evaluator account. You can inspect, search, and filter all transaction records below.
+          </p>
+        ) : (
+          <>
+            {simError && <div className="form-error">{simError}</div>}
 
-        <form onSubmit={handleSimulatePurchase}>
+            <form onSubmit={handleSimulatePurchase}>
           <div className="form-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
             <div className="form-group">
               <label className="form-label">1. Select Machine *</label>
@@ -306,6 +316,8 @@ export default function TransactionsPage() {
             </button>
           </div>
         </form>
+          </>
+        )}
       </div>
 
       {/* Transaction History */}
@@ -393,7 +405,7 @@ export default function TransactionsPage() {
                   <th>Payment</th>
                   <th>Status</th>
                   <th>Date & Time</th>
-                  <th>Action</th>
+                  {!isEvaluator && <th>Action</th>}
                 </tr>
               </thead>
               <tbody>
@@ -423,20 +435,22 @@ export default function TransactionsPage() {
                     <td style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                       {formatDateTime(t.created_at)}
                     </td>
-                    <td>
-                      {t.status === 'Completed' ? (
-                        <button
-                          type="button"
-                          className="btn btn-secondary btn-sm"
-                          title="Cancel & Restore Stock"
-                          onClick={() => handleCancelTransaction(t)}
-                        >
-                          <RotateCcw size={13} /> Cancel
-                        </button>
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>—</span>
-                      )}
-                    </td>
+                    {!isEvaluator && (
+                      <td>
+                        {t.status === 'Completed' ? (
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            title="Cancel & Restore Stock"
+                            onClick={() => handleCancelTransaction(t)}
+                          >
+                            <RotateCcw size={13} /> Cancel
+                          </button>
+                        ) : (
+                          <span style={{ color: 'var(--text-muted)', fontSize: '0.78rem' }}>—</span>
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>

@@ -355,3 +355,68 @@ test('5. Reports, Monitoring & Settings endpoints', async () => {
   const logoutRes = await api('/api/auth/logout', { method: 'POST' });
   assert.equal(logoutRes.status, 200);
 });
+
+test('6. Project Evaluator Demo Access: read-only access allowed and all write operations blocked (403)', async () => {
+  // Verify ensureEvaluatorAccount creates evaluator even if users table already had admin only
+  const { db } = require('../database/db');
+  db.prepare("DELETE FROM users WHERE LOWER(email) = 'evaluator@vendtrack.com'").run();
+  seedDatabase({ reset: false });
+
+  // Log in as evaluator (without admin token)
+  authToken = '';
+  const evalLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: 'evaluator@vendtrack.com', password: 'Evaluator123!' }),
+  });
+  assert.equal(evalLogin.status, 200);
+  assert.ok(evalLogin.data.token);
+  assert.equal(evalLogin.data.user.role, 'evaluator');
+  authToken = evalLogin.data.token;
+
+  // All GET viewing endpoints succeed
+  const readEndpoints = [
+    '/api/auth/me',
+    '/api/dashboard',
+    '/api/machines',
+    '/api/machines/1',
+    '/api/products',
+    '/api/inventory',
+    '/api/inventory/alerts',
+    '/api/inventory/logs',
+    '/api/transactions',
+    '/api/reports/overview?period=daily',
+    '/api/monitoring',
+    '/api/settings',
+  ];
+  for (const endpoint of readEndpoints) {
+    const res = await api(endpoint);
+    assert.equal(res.status, 200, `Expected 200 for GET ${endpoint}, got ${res.status}`);
+  }
+
+  // All write endpoints return 403 Forbidden
+  const writeAttempts = [
+    ['POST', '/api/machines', { name: 'Blocked', location: 'Loc', total_capacity: 50 }],
+    ['PUT', '/api/machines/1', { name: 'Blocked', location: 'Loc', total_capacity: 50 }],
+    ['PATCH', '/api/machines/1/status', { status: 'Inactive' }],
+    ['DELETE', '/api/machines/1', undefined],
+    ['POST', '/api/products', { name: 'Blocked', category: 'Snacks', price: 1.5 }],
+    ['PUT', '/api/products/1', { name: 'Blocked', category: 'Snacks', price: 1.5 }],
+    ['PATCH', '/api/products/1/price', { price: 9.99 }],
+    ['DELETE', '/api/products/1', undefined],
+    ['POST', '/api/inventory/update', { machine_id: 1, product_id: 1, change_type: 'Stock In', amount: 1 }],
+    ['POST', '/api/transactions', { machine_id: 1, product_id: 1, quantity: 1, payment_method: 'Cash' }],
+    ['PATCH', '/api/transactions/1/cancel', undefined],
+    ['PUT', '/api/settings/profile', { name: 'Hacked', email: 'evaluator@vendtrack.com' }],
+    ['PUT', '/api/settings/password', { currentPassword: 'Evaluator123!', newPassword: 'NewPass123!', confirmPassword: 'NewPass123!' }],
+  ];
+  for (const [method, endpoint, body] of writeAttempts) {
+    const res = await api(endpoint, {
+      method,
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+    assert.equal(res.status, 403, `Expected 403 for ${method} ${endpoint}, got ${res.status}`);
+  }
+
+  const evalLogout = await api('/api/auth/logout', { method: 'POST' });
+  assert.equal(evalLogout.status, 200);
+});

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, Search, Eye, Edit2, Trash2 } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
 import Modal from '../components/Modal';
 import StatusBadge from '../components/StatusBadge';
 import LoadingState from '../components/LoadingState';
@@ -20,6 +21,7 @@ const EMPTY_FORM = {
 
 export default function MachinesPage() {
   const { showToast } = useToast();
+  const { isEvaluator } = useAuth();
   const [machines, setMachines] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -150,9 +152,11 @@ export default function MachinesPage() {
           <h2 style={{ fontSize: '1.35rem', fontWeight: 700 }}>Vending Machine Management</h2>
           <p className="page-subtitle">Add, monitor, and manage vending machine locations, capacities, and statuses.</p>
         </div>
-        <button type="button" className="btn btn-primary" onClick={openCreateModal}>
-          <Plus size={17} /> Add Vending Machine
-        </button>
+        {!isEvaluator && (
+          <button type="button" className="btn btn-primary" onClick={openCreateModal}>
+            <Plus size={17} /> Add Vending Machine
+          </button>
+        )}
       </div>
 
       <div className="card">
@@ -194,7 +198,7 @@ export default function MachinesPage() {
                   <th>Status</th>
                   <th>Install Date</th>
                   <th>Stock / Capacity</th>
-                  <th>Quick Status</th>
+                  {!isEvaluator && <th>Quick Status</th>}
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -212,29 +216,35 @@ export default function MachinesPage() {
                         ({m.product_count} SKUs)
                       </span>
                     </td>
-                    <td>
-                      <select
-                        className="select"
-                        style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
-                        value={m.status}
-                        onChange={(e) => handleStatusChange(m, e.target.value)}
-                      >
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
-                        <option value="Maintenance">Maintenance</option>
-                      </select>
-                    </td>
+                    {!isEvaluator && (
+                      <td>
+                        <select
+                          className="select"
+                          style={{ padding: '4px 8px', fontSize: '0.78rem', width: 'auto' }}
+                          value={m.status}
+                          onChange={(e) => handleStatusChange(m, e.target.value)}
+                        >
+                          <option value="Active">Active</option>
+                          <option value="Inactive">Inactive</option>
+                          <option value="Maintenance">Maintenance</option>
+                        </select>
+                      </td>
+                    )}
                     <td>
                       <div style={{ display: 'flex', gap: 6 }}>
                         <button type="button" className="btn-icon" title="View Details" onClick={() => openDetails(m)}>
                           <Eye size={15} />
                         </button>
-                        <button type="button" className="btn-icon" title="Edit Machine" onClick={() => openEditModal(m)}>
-                          <Edit2 size={15} />
-                        </button>
-                        <button type="button" className="btn-icon danger" title="Delete Machine" onClick={() => handleDelete(m)}>
-                          <Trash2 size={15} />
-                        </button>
+                        {!isEvaluator && (
+                          <>
+                            <button type="button" className="btn-icon" title="Edit Machine" onClick={() => openEditModal(m)}>
+                              <Edit2 size={15} />
+                            </button>
+                            <button type="button" className="btn-icon danger" title="Delete Machine" onClick={() => handleDelete(m)}>
+                              <Trash2 size={15} />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

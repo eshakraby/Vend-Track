@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Activity, MapPin, RefreshCw, Wrench, PackageCheck } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../hooks/useToast';
+import { useAuth } from '../hooks/useAuth';
 import StatusBadge from '../components/StatusBadge';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
@@ -9,6 +10,7 @@ import { formatDateTime } from '../utils/formatters';
 
 export default function MonitoringPage() {
   const { showToast } = useToast();
+  const { isEvaluator } = useAuth();
   const [machines, setMachines] = useState([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
@@ -170,34 +172,36 @@ export default function MonitoringPage() {
                 {/* Quick Status Controls */}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTop: '1px solid #f1f5f9' }}>
                   <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 5 }}>
-                    <Activity size={14} /> Simulated status control
+                    <Activity size={14} /> {isEvaluator ? 'Read-only status view' : 'Simulated status control'}
                   </span>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={m.status === 'Active'}
-                      onClick={() => handleQuickStatus(m, 'Active')}
-                    >
-                      Set Active
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={m.status === 'Maintenance'}
-                      onClick={() => handleQuickStatus(m, 'Maintenance')}
-                    >
-                      <Wrench size={13} /> Maintenance
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={m.status === 'Inactive'}
-                      onClick={() => handleQuickStatus(m, 'Inactive')}
-                    >
-                      Set Inactive
-                    </button>
-                  </div>
+                  {!isEvaluator && (
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={m.status === 'Active'}
+                        onClick={() => handleQuickStatus(m, 'Active')}
+                      >
+                        Set Active
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={m.status === 'Maintenance'}
+                        onClick={() => handleQuickStatus(m, 'Maintenance')}
+                      >
+                        <Wrench size={13} /> Maintenance
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={m.status === 'Inactive'}
+                        onClick={() => handleQuickStatus(m, 'Inactive')}
+                      >
+                        Set Inactive
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             );

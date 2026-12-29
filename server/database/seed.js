@@ -13,11 +13,27 @@ function daysAgo(days, hoursOffset = 0) {
   return formatSqlDate(d);
 }
 
+function ensureEvaluatorAccount() {
+  const existingEvaluator = db
+    .prepare("SELECT id FROM users WHERE LOWER(email) = 'evaluator@vendtrack.com'")
+    .get();
+
+  if (!existingEvaluator) {
+    const evaluatorHash = bcrypt.hashSync('Evaluator123!', 10);
+    db.prepare(
+      `INSERT INTO users (name, email, password_hash, role, created_at, updated_at)
+       VALUES (?, ?, ?, 'evaluator', datetime('now'), datetime('now'))`
+    ).run('Project Evaluator', 'evaluator@vendtrack.com', evaluatorHash);
+    console.log('Project evaluator demo account initialized.');
+  }
+}
+
 function seedDatabase({ reset = false } = {}) {
   initializeDatabase();
 
   const existingUsers = db.prepare('SELECT COUNT(*) AS count FROM users').get();
   if (!reset && existingUsers.count > 0) {
+    ensureEvaluatorAccount();
     console.log('Database already contains data. Skipping seed (pass --reset to re-seed).');
     return false;
   }
@@ -37,11 +53,13 @@ function seedDatabase({ reset = false } = {}) {
       `);
     }
 
-    // 1. Insert Default Admin Account
+    // 1. Insert Default Admin & Project Evaluator Accounts
     db.prepare(
       `INSERT INTO users (name, email, password_hash, role, created_at, updated_at)
        VALUES (?, ?, ?, 'admin', datetime('now'), datetime('now'))`
     ).run('System Administrator', 'admin@vendtrack.com', passwordHash);
+
+    ensureEvaluatorAccount();
 
     // 2. Insert 5 Vending Machines
     const machines = [
@@ -310,4 +328,4 @@ if (require.main === module) {
   seedDatabase({ reset: true });
 }
 
-module.exports = { seedDatabase };
+module.exports = { seedDatabase, ensureEvaluatorAccount };

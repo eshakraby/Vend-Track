@@ -55,8 +55,11 @@ export function AuthProvider({ children }) {
     localStorage.setItem('vendtrack_user', JSON.stringify(updatedUser));
   };
 
+  const isEvaluator = user?.role === 'evaluator';
+  const isAdmin = user?.role === 'admin';
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, isEvaluator, isAdmin, login, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
