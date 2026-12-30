@@ -1,6 +1,11 @@
 export function formatCurrency(value) {
   const num = Number(value || 0);
-  return `$${num.toFixed(2)}`;
+  const hasDecimals = Math.abs(num % 1) > 0.001;
+  const formatted = num.toLocaleString('en-US', {
+    minimumFractionDigits: hasDecimals ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
+  return `৳${formatted}`;
 }
 
 export function formatDateTime(dateStr) {

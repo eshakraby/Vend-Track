@@ -122,7 +122,7 @@ export default function InventoryPage() {
   const handleExportInventoryCsv = () => {
     exportToCsv(
       'vend-track-inventory-report.csv',
-      ['Machine Code', 'Machine Name', 'Slot', 'Product Code', 'Product Name', 'Category', 'Price', 'Quantity', 'Min Level', 'Status'],
+      ['Machine Code', 'Machine Name', 'Slot', 'Product Code', 'Product Name', 'Category', 'Price (৳)', 'Quantity', 'Min Level', 'Status'],
       inventory.map((i) => [
         i.machine_code,
         i.machine_name,

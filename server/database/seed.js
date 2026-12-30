@@ -134,23 +134,23 @@ function seedDatabase({ reset = false } = {}) {
       machineIds[m.machine_code] = Number(info.lastInsertRowid);
     }
 
-    // 3. Insert 15 Products
+    // 3. Insert 15 Products (BDT pricing)
     const products = [
-      { code: 'PRD-001', name: 'Classic Cola 330ml', category: 'Beverages', price: 1.50, min: 8, expiry: '2027-06-30', desc: 'Chilled carbonated cola can.' },
-      { code: 'PRD-002', name: 'Sparkling Mineral Water 500ml', category: 'Beverages', price: 1.20, min: 10, expiry: '2027-12-31', desc: 'Pure spring mineral water.' },
-      { code: 'PRD-003', name: 'Iced Latte Cold Brew', category: 'Dairy & Coffee', price: 2.75, min: 6, expiry: '2027-03-15', desc: 'Ready-to-drink arabica iced latte.' },
-      { code: 'PRD-004', name: 'Orange Juice 250ml', category: 'Beverages', price: 2.00, min: 6, expiry: '2027-02-28', desc: '100% pressed Valencia orange juice.' },
-      { code: 'PRD-005', name: 'Green Tea Citrus', category: 'Beverages', price: 1.80, min: 6, expiry: '2027-05-20', desc: 'Lightly sweetened iced green tea.' },
-      { code: 'PRD-006', name: 'Salted Potato Chips', category: 'Snacks', price: 1.40, min: 8, expiry: '2027-04-10', desc: 'Crispy kettle-cooked sea salt chips.' },
-      { code: 'PRD-007', name: 'Cheese Nacho Tortilla', category: 'Snacks', price: 1.60, min: 7, expiry: '2027-04-25', desc: 'Crunchy corn tortilla chips.' },
-      { code: 'PRD-008', name: 'Roasted Almond Pack', category: 'Healthy', price: 2.50, min: 5, expiry: '2027-08-15', desc: 'Lightly roasted California almonds.' },
-      { code: 'PRD-009', name: 'Oat & Honey Granola Bar', category: 'Healthy', price: 1.75, min: 8, expiry: '2027-07-01', desc: 'Whole grain oat bar with wildflower honey.' },
-      { code: 'PRD-010', name: 'Protein Chocolate Bar', category: 'Healthy', price: 2.90, min: 5, expiry: '2027-09-12', desc: '20g whey protein dark chocolate bar.' },
-      { code: 'PRD-011', name: 'Dark Chocolate Wafer', category: 'Confectionery', price: 1.35, min: 8, expiry: '2027-05-05', desc: 'Crispy hazelnut & dark cocoa wafer.' },
-      { code: 'PRD-012', name: 'Mint Chewing Gum', category: 'Confectionery', price: 0.95, min: 10, expiry: '2028-01-15', desc: 'Sugar-free peppermint gum pack.' },
-      { code: 'PRD-013', name: 'Strawberry Yogurt Drink', category: 'Dairy & Coffee', price: 2.10, min: 6, expiry: '2027-01-25', desc: 'Probiotic strawberry yogurt smoothie.' },
-      { code: 'PRD-014', name: 'Butter Pretzel Twists', category: 'Snacks', price: 1.55, min: 6, expiry: '2027-06-18', desc: 'Baked golden mini pretzels.' },
-      { code: 'PRD-015', name: 'Electrolyte Sports Drink', category: 'Beverages', price: 2.25, min: 7, expiry: '2027-10-01', desc: 'Blueberry hydration sports drink.' },
+      { code: 'PRD-001', name: 'Classic Cola 330ml', category: 'Beverages', price: 80, min: 8, expiry: '2027-06-30', desc: 'Chilled carbonated cola can.' },
+      { code: 'PRD-002', name: 'Sparkling Mineral Water 500ml', category: 'Beverages', price: 60, min: 10, expiry: '2027-12-31', desc: 'Pure spring mineral water.' },
+      { code: 'PRD-003', name: 'Iced Latte Cold Brew', category: 'Dairy & Coffee', price: 100, min: 6, expiry: '2027-03-15', desc: 'Ready-to-drink arabica iced latte.' },
+      { code: 'PRD-004', name: 'Orange Juice 250ml', category: 'Beverages', price: 30, min: 6, expiry: '2027-02-28', desc: '100% pressed Valencia orange juice.' },
+      { code: 'PRD-005', name: 'Green Tea Citrus', category: 'Beverages', price: 50, min: 6, expiry: '2027-05-20', desc: 'Lightly sweetened iced green tea.' },
+      { code: 'PRD-006', name: 'Salted Potato Chips', category: 'Snacks', price: 40, min: 8, expiry: '2027-04-10', desc: 'Crispy kettle-cooked sea salt chips.' },
+      { code: 'PRD-007', name: 'Cheese Nacho Tortilla', category: 'Snacks', price: 60, min: 7, expiry: '2027-04-25', desc: 'Crunchy corn tortilla chips.' },
+      { code: 'PRD-008', name: 'Roasted Almond Pack', category: 'Healthy', price: 100, min: 5, expiry: '2027-08-15', desc: 'Lightly roasted California almonds.' },
+      { code: 'PRD-009', name: 'Oat & Honey Granola Bar', category: 'Healthy', price: 80, min: 8, expiry: '2027-07-01', desc: 'Whole grain oat bar with wildflower honey.' },
+      { code: 'PRD-010', name: 'Protein Chocolate Bar', category: 'Healthy', price: 120, min: 5, expiry: '2027-09-12', desc: '20g whey protein dark chocolate bar.' },
+      { code: 'PRD-011', name: 'Dark Chocolate Wafer', category: 'Confectionery', price: 50, min: 8, expiry: '2027-05-05', desc: 'Crispy hazelnut & dark cocoa wafer.' },
+      { code: 'PRD-012', name: 'Mint Chewing Gum', category: 'Confectionery', price: 20, min: 10, expiry: '2028-01-15', desc: 'Sugar-free peppermint gum pack.' },
+      { code: 'PRD-013', name: 'Strawberry Yogurt Drink', category: 'Dairy & Coffee', price: 50, min: 6, expiry: '2027-01-25', desc: 'Probiotic strawberry yogurt smoothie.' },
+      { code: 'PRD-014', name: 'Butter Pretzel Twists', category: 'Snacks', price: 70, min: 6, expiry: '2027-06-18', desc: 'Baked golden mini pretzels.' },
+      { code: 'PRD-015', name: 'Electrolyte Sports Drink', category: 'Beverages', price: 60, min: 7, expiry: '2027-10-01', desc: 'Blueberry hydration sports drink.' },
     ];
 
     const insertProduct = db.prepare(
@@ -264,8 +264,8 @@ function seedDatabase({ reset = false } = {}) {
     ];
 
     const insertTxn = db.prepare(
-      `INSERT INTO transactions (transaction_code, machine_id, product_id, quantity, unit_price, total_amount, payment_method, status, failure_reason, idempotency_key, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO transactions (transaction_code, machine_id, product_id, quantity, unit_price, total_amount, currency, payment_method, status, failure_reason, idempotency_key, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, ?, ?)`
     );
 
     for (const t of sampleTransactions) {

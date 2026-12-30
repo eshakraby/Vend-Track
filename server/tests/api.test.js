@@ -245,6 +245,7 @@ test('4. Transactions: atomic stock reduction, idempotency, insufficient stock, 
   });
   assert.equal(txnRes.status, 201);
   assert.equal(txnRes.data.duplicate, false);
+  assert.equal(txnRes.data.transaction.currency, 'BDT');
   assert.equal(txnRes.data.transaction.total_amount, Number((activeSlot.price * 2).toFixed(2)));
 
   // Duplicate submission with same idempotency_key must NOT create another transaction or deduct stock again
@@ -630,15 +631,18 @@ test('8. Product image upload endpoint: auth, evaluator 403, multer validation, 
   });
   assert.equal(unconfUpload.status, 503);
 
-  // 7. Configured Cloudinary -> streams buffer and returns secure_url
+  // 7. Configured Cloudinary -> trims whitespace/quotes, overrides conflicting CLOUDINARY_URL, and returns secure_url
   const { v2: cloudinary } = require('cloudinary');
   const { Writable } = require('node:stream');
   const origUploadStream = cloudinary.uploader.upload_stream;
-  process.env.CLOUDINARY_CLOUD_NAME = 'demo';
-  process.env.CLOUDINARY_API_KEY = 'key';
-  process.env.CLOUDINARY_API_SECRET = 'secret';
+  let capturedOpts = null;
+  process.env.CLOUDINARY_CLOUD_NAME = ' "demo" ';
+  process.env.CLOUDINARY_API_KEY = ' key\r\n';
+  process.env.CLOUDINARY_API_SECRET = " 'secret' ";
+  process.env.CLOUDINARY_URL = 'cloudinary://wrongkey:wrongsecret@wrongcloud';
 
-  cloudinary.uploader.upload_stream = (_opts, cb) => {
+  cloudinary.uploader.upload_stream = (opts, cb) => {
+    capturedOpts = opts;
     const ws = new Writable({
       write(_chunk, _enc, next) { next(); },
     });
@@ -657,12 +661,115 @@ test('8. Product image upload endpoint: auth, evaluator 403, multer validation, 
       body: mockForm,
     });
     assert.equal(okUpload.status, 200);
+    assert.equal(capturedOpts.cloud_name, 'demo');
+    assert.equal(capturedOpts.api_key, 'key');
+    assert.equal(capturedOpts.api_secret, 'secret');
+    assert.equal(capturedOpts.signature_version, 2);
     const okData = await okUpload.json();
     assert.equal(okData.image_url, 'https://res.cloudinary.com/demo/image/upload/v1/vend-track/products/drink.png');
+
+    // 8. Fallback to CLOUDINARY_URL when explicit vars are unset
+    delete process.env.CLOUDINARY_CLOUD_NAME;
+    delete process.env.CLOUDINARY_API_KEY;
+    delete process.env.CLOUDINARY_API_SECRET;
+    process.env.CLOUDINARY_URL = 'cloudinary://urlkey:url%2Bsecret@urlcloud';
+
+    const urlForm = new FormData();
+    urlForm.append('image', new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }), 'drink.png');
+    const urlUpload = await fetch(`${baseUrl}/api/products/upload-image`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${authToken}` },
+      body: urlForm,
+    });
+    assert.equal(urlUpload.status, 200);
+    assert.equal(capturedOpts.cloud_name, 'urlcloud');
+    assert.equal(capturedOpts.api_key, 'urlkey');
+    assert.equal(capturedOpts.api_secret, 'url+secret');
   } finally {
     cloudinary.uploader.upload_stream = origUploadStream;
     delete process.env.CLOUDINARY_CLOUD_NAME;
     delete process.env.CLOUDINARY_API_KEY;
     delete process.env.CLOUDINARY_API_SECRET;
+    delete process.env.CLOUDINARY_URL;
+  }
+});
+
+test('9. BDT currency migration: converts legacy USD transactions once and remains idempotent across restarts', () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const { execFileSync } = require('node:child_process');
+  const legacyDbFile = path.join(os.tmpdir(), `vendtrack-currency-mig-${Date.now()}.db`);
+
+  try {
+    const legacyDb = new DatabaseSync(legacyDbFile);
+    legacyDb.exec(`
+      CREATE TABLE machines (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        machine_code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        location TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Active',
+        installation_date TEXT NOT NULL,
+        total_capacity INTEGER NOT NULL
+      );
+      CREATE TABLE products (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        price REAL NOT NULL
+      );
+      CREATE TABLE transactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        transaction_code TEXT NOT NULL UNIQUE,
+        machine_id INTEGER NOT NULL,
+        product_id INTEGER NOT NULL,
+        quantity INTEGER NOT NULL,
+        unit_price REAL NOT NULL,
+        total_amount REAL NOT NULL,
+        payment_method TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Completed',
+        failure_reason TEXT NOT NULL DEFAULT '',
+        idempotency_key TEXT UNIQUE,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      INSERT INTO machines (machine_code, name, location, installation_date, total_capacity)
+      VALUES ('VM-101', 'Test Machine', 'Lobby', '2025-01-01', 50);
+      INSERT INTO products (product_code, name, category, price)
+      VALUES ('PRD-001', 'Cola', 'Beverages', 80);
+      INSERT INTO transactions (transaction_code, machine_id, product_id, quantity, unit_price, total_amount, payment_method, status, created_at)
+      VALUES ('TXN-OLD-1', 1, 1, 2, 1.5, 3.0, 'Cash', 'Completed', '2026-11-26 05:41:00');
+    `);
+    legacyDb.close();
+
+    // First startup triggers migration & 120x conversion
+    execFileSync(process.execPath, ['-e', "require('./database/db');"], {
+      cwd: path.join(__dirname, '..'),
+      env: { ...process.env, DB_PATH: legacyDbFile },
+    });
+
+    // Second startup must NOT re-convert
+    execFileSync(process.execPath, ['-e', "require('./database/db');"], {
+      cwd: path.join(__dirname, '..'),
+      env: { ...process.env, DB_PATH: legacyDbFile },
+    });
+
+    const migratedDb = new DatabaseSync(legacyDbFile);
+    const cols = migratedDb.prepare('PRAGMA table_info(transactions)').all().map((c) => c.name);
+    assert.ok(cols.includes('currency'));
+
+    const row = migratedDb.prepare("SELECT * FROM transactions WHERE transaction_code = 'TXN-OLD-1'").get();
+    assert.equal(row.currency, 'BDT');
+    assert.equal(row.unit_price, 180);
+    assert.equal(row.total_amount, 360);
+    assert.equal(row.quantity, 2);
+    assert.equal(row.created_at, '2026-11-26 05:41:00');
+    migratedDb.close();
+  } finally {
+    for (const suffix of ['', '-wal', '-shm']) {
+      const f = `${legacyDbFile}${suffix}`;
+      if (fs.existsSync(f)) {
+        try { fs.unlinkSync(f); } catch (_) {}
+      }
+    }
   }
 });

@@ -13,7 +13,7 @@ const EMPTY_PRODUCT = {
   product_code: '',
   name: '',
   category: 'Beverages',
-  price: '1.50',
+  price: '60',
   minimum_stock_level: 5,
   expiry_date: '',
   description: '',
@@ -462,7 +462,7 @@ export default function ProductsPage() {
               />
             </div>
             <div className="form-group">
-              <label className="form-label">Unit Price ($) *</label>
+              <label className="form-label">Unit Price (৳) *</label>
               <input
                 type="number"
                 step="0.01"
@@ -616,7 +616,7 @@ export default function ProductsPage() {
       >
         <form id="price-form" onSubmit={handlePriceUpdate}>
           <div className="form-group">
-            <label className="form-label">New Unit Price ($)</label>
+            <label className="form-label">New Unit Price (৳)</label>
             <input
               type="number"
               step="0.01"

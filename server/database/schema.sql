@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   quantity INTEGER NOT NULL CHECK (quantity > 0),
   unit_price REAL NOT NULL CHECK (unit_price >= 0),
   total_amount REAL NOT NULL CHECK (total_amount >= 0),
+  currency TEXT NOT NULL DEFAULT 'BDT',
   payment_method TEXT NOT NULL CHECK (payment_method IN ('Cash', 'Mobile Banking')),
   status TEXT NOT NULL DEFAULT 'Completed' CHECK (status IN ('Completed', 'Failed', 'Cancelled')),
   failure_reason TEXT NOT NULL DEFAULT '',

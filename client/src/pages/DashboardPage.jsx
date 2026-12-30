@@ -7,7 +7,7 @@ import {
   Package,
   Boxes,
   Receipt,
-  DollarSign,
+  Banknote,
   AlertTriangle,
   RefreshCw,
 } from 'lucide-react';
@@ -135,7 +135,7 @@ export default function DashboardPage() {
           label="Total Sales Revenue"
           value={formatCurrency(stats.totalSalesRevenue)}
           helper="Completed purchases"
-          icon={DollarSign}
+          icon={Banknote}
           tone="green"
         />
         <StatCard
@@ -152,7 +152,7 @@ export default function DashboardPage() {
         <div className="card">
           <div className="card-header">
             <h3 className="card-title">Sales Overview (Last 14 Days)</h3>
-            <span className="badge badge-info">Revenue ($)</span>
+            <span className="badge badge-info">Revenue (৳)</span>
           </div>
           {salesOverview.length === 0 ? (
             <EmptyState title="No sales data yet" description="Completed transactions will populate this chart." />

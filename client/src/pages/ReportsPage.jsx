@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BarChart3, Download, Printer, DollarSign, ShoppingBag, TrendingUp, Boxes } from 'lucide-react';
+import { BarChart3, Download, Printer, Banknote, ShoppingBag, TrendingUp, Boxes } from 'lucide-react';
 import {
   ResponsiveContainer,
   BarChart,
@@ -55,19 +55,19 @@ export default function ReportsPage() {
     if (activeTab === 'sales') {
       exportToCsv(
         `vend-track-${period}-sales-report.csv`,
-        ['Period', 'Completed Transactions', 'Units Sold', 'Revenue ($)'],
+        ['Period', 'Completed Transactions', 'Units Sold', 'Revenue (৳)'],
         report.salesSeries.map((r) => [r.label, r.transactions, r.unitsSold, r.revenue])
       );
     } else if (activeTab === 'products') {
       exportToCsv(
         'vend-track-product-sales-report.csv',
-        ['Product Code', 'Product Name', 'Category', 'Current Price', 'Transactions', 'Units Sold', 'Total Revenue ($)'],
+        ['Product Code', 'Product Name', 'Category', 'Current Price (৳)', 'Transactions', 'Units Sold', 'Total Revenue (৳)'],
         report.productSales.map((p) => [p.product_code, p.name, p.category, p.current_price, p.transaction_count, p.units_sold, p.total_revenue])
       );
     } else if (activeTab === 'machines') {
       exportToCsv(
         'vend-track-machine-performance-report.csv',
-        ['Machine Code', 'Machine Name', 'Location', 'Status', 'Stock', 'Capacity', 'Transactions', 'Units Sold', 'Revenue ($)'],
+        ['Machine Code', 'Machine Name', 'Location', 'Status', 'Stock', 'Capacity', 'Transactions', 'Units Sold', 'Revenue (৳)'],
         report.machinePerformance.map((m) => [
           m.machine_code,
           m.name,
@@ -83,7 +83,7 @@ export default function ReportsPage() {
     } else {
       exportToCsv(
         'vend-track-inventory-valuation-report.csv',
-        ['Machine Code', 'Machine Name', 'Slot', 'Product Code', 'Product Name', 'Category', 'Quantity', 'Min Level', 'Unit Price', 'Stock Value ($)', 'Status'],
+        ['Machine Code', 'Machine Name', 'Slot', 'Product Code', 'Product Name', 'Category', 'Quantity', 'Min Level', 'Unit Price (৳)', 'Stock Value (৳)', 'Status'],
         report.inventoryReport.map((i) => [
           i.machine_code,
           i.machine_name,
@@ -186,7 +186,7 @@ export default function ReportsPage() {
           label="Total Revenue"
           value={formatCurrency(summary.totalRevenue)}
           helper={`${summary.completedTransactions || 0} completed orders`}
-          icon={DollarSign}
+          icon={Banknote}
           tone="green"
         />
         <StatCard

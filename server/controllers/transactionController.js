@@ -213,10 +213,10 @@ function createTransaction(req, res, next) {
       // 5. Save transaction
       const info = db.prepare(`
         INSERT INTO transactions (
-          transaction_code, machine_id, product_id, quantity, unit_price, total_amount,
+          transaction_code, machine_id, product_id, quantity, unit_price, total_amount, currency,
           payment_method, status, failure_reason, idempotency_key, created_at
         )
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+        VALUES (?, ?, ?, ?, ?, ?, 'BDT', ?, ?, ?, ?, datetime('now'))
       `).run(
         txnCode,
         mId,

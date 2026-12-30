@@ -26,6 +26,21 @@ function initializeDatabase() {
   if (!hasImageUrl) {
     db.exec("ALTER TABLE products ADD COLUMN image_url TEXT NOT NULL DEFAULT '';");
   }
+
+  // Safe non-destructive migration to add currency='BDT' and convert legacy USD transactions once
+  const txnColumns = db.prepare('PRAGMA table_info(transactions)').all();
+  const hasCurrency = txnColumns.some((col) => col.name === 'currency');
+  if (!hasCurrency) {
+    runInTransaction(() => {
+      db.exec("ALTER TABLE transactions ADD COLUMN currency TEXT NOT NULL DEFAULT 'BDT';");
+      db.exec(`
+        UPDATE transactions
+        SET unit_price = ROUND(unit_price * 120, 2),
+            total_amount = ROUND(total_amount * 120, 2),
+            currency = 'BDT';
+      `);
+    });
+  }
 }
 
 /**
