@@ -4,6 +4,7 @@ import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import StatusBadge from '../components/StatusBadge';
+import ProductThumbnail from '../components/ProductThumbnail';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
 import { formatCurrency, formatDateTime } from '../utils/formatters';
@@ -289,7 +290,10 @@ export default function TransactionsPage() {
               gap: 14,
             }}
           >
-            <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', fontSize: '0.88rem' }}>
+            <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap', fontSize: '0.88rem' }}>
+              {selectedSlot && (
+                <ProductThumbnail src={selectedSlot.image_url} alt={selectedSlot.product_name} size={42} />
+              )}
               <div>
                 <span style={{ color: 'var(--text-muted)' }}>Machine Status: </span>
                 {selectedMachine && <StatusBadge status={selectedMachine.status} />}

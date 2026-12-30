@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search, Edit2, Trash2, DollarSign, Boxes, AlertTriangle } from 'lucide-react';
+import { Plus, Search, Edit2, Trash2, DollarSign, Boxes, AlertTriangle, Upload, X } from 'lucide-react';
 import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import Modal from '../components/Modal';
+import ProductThumbnail from '../components/ProductThumbnail';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
 import { formatCurrency, formatDate } from '../utils/formatters';
@@ -16,6 +17,7 @@ const EMPTY_PRODUCT = {
   minimum_stock_level: 5,
   expiry_date: '',
   description: '',
+  image_url: '',
   machine_id: '',
   quantity: 10,
   slot_code: 'A1',
@@ -41,6 +43,7 @@ export default function ProductsPage() {
   const [formData, setFormData] = useState(EMPTY_PRODUCT);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
 
   // Quick Price Update Modal
   const [priceModalProduct, setPriceModalProduct] = useState(null);
@@ -95,6 +98,7 @@ export default function ProductsPage() {
       machine_id: machines[0]?.id ? String(machines[0].id) : '',
     });
     setFormError('');
+    setUploadingImage(false);
     setFormOpen(true);
   };
 
@@ -108,12 +112,46 @@ export default function ProductsPage() {
       minimum_stock_level: product.minimum_stock_level,
       expiry_date: product.expiry_date || '',
       description: product.description || '',
+      image_url: product.image_url || '',
       machine_id: '',
       quantity: 0,
       slot_code: '',
     });
     setFormError('');
+    setUploadingImage(false);
     setFormOpen(true);
+  };
+
+  const handleImageUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      setFormError('Invalid image format. Please choose a JPEG, PNG, or WebP file.');
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setFormError('Image file size must be 2 MB or smaller.');
+      return;
+    }
+
+    setFormError('');
+    setUploadingImage(true);
+    try {
+      const payload = new FormData();
+      payload.append('image', file);
+      const res = await api.post('/products/upload-image', payload, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setFormData((prev) => ({ ...prev, image_url: res.data.image_url }));
+      showToast('Product image uploaded.');
+    } catch (err) {
+      setFormError(getErrorMessage(err, 'Failed to upload image. You can still paste an image URL.'));
+    } finally {
+      setUploadingImage(false);
+    }
   };
 
   const handleSaveProduct = async (e) => {
@@ -289,13 +327,16 @@ export default function ProductsPage() {
                   <tr key={p.id}>
                     <td><span className="code-pill">{p.product_code}</span></td>
                     <td>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <strong>{p.name}</strong>
-                        {p.is_low_stock && (
-                          <span className="badge badge-warning" title="Low stock in one or more machines">
-                            <AlertTriangle size={12} /> Low
-                          </span>
-                        )}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <ProductThumbnail src={p.image_url} alt={p.name} size={40} />
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <strong>{p.name}</strong>
+                          {p.is_low_stock && (
+                            <span className="badge badge-warning" title="Low stock in one or more machines">
+                              <AlertTriangle size={12} /> Low
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </td>
                     <td><span className="badge badge-info">{p.category}</span></td>
@@ -378,8 +419,8 @@ export default function ProductsPage() {
             <button type="button" className="btn btn-secondary" onClick={() => setFormOpen(false)}>
               Cancel
             </button>
-            <button type="submit" form="product-form" className="btn btn-primary" disabled={saving}>
-              {saving ? 'Saving...' : editingProduct ? 'Save Changes' : 'Create Product'}
+            <button type="submit" form="product-form" className="btn btn-primary" disabled={saving || uploadingImage}>
+              {saving ? 'Saving...' : uploadingImage ? 'Uploading Image...' : editingProduct ? 'Save Changes' : 'Create Product'}
             </button>
           </>
         }
@@ -493,6 +534,57 @@ export default function ProductsPage() {
                 )}
               </>
             )}
+            <div className="form-group full">
+              <label className="form-label">Product Image (Upload or URL)</label>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  className="input"
+                  style={{ flex: 1, minWidth: 200 }}
+                  placeholder="https://... or upload an image file"
+                  value={formData.image_url}
+                  onChange={(e) => setFormData({ ...formData, image_url: e.target.value })}
+                />
+                <label className="btn btn-secondary btn-sm" style={{ cursor: uploadingImage ? 'not-allowed' : 'pointer' }}>
+                  <Upload size={14} />
+                  {uploadingImage ? 'Uploading...' : 'Upload Image'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageUpload}
+                    disabled={uploadingImage}
+                    style={{ display: 'none' }}
+                  />
+                </label>
+              </div>
+              {formData.image_url && (
+                <div className="image-preview-box">
+                  <ProductThumbnail src={formData.image_url} alt={formData.name || 'Preview'} size={52} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600 }}>Image Preview</div>
+                    <div
+                      style={{
+                        fontSize: '0.74rem',
+                        color: 'var(--text-muted)',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {formData.image_url}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-icon danger"
+                    title="Remove image"
+                    onClick={() => setFormData({ ...formData, image_url: '' })}
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+            </div>
             <div className="form-group full">
               <label className="form-label">Description</label>
               <textarea

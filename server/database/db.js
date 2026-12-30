@@ -19,6 +19,13 @@ function initializeDatabase() {
   const schemaPath = path.join(__dirname, 'schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
   db.exec(schemaSql);
+
+  // Safe non-destructive migration for existing databases created before image_url existed
+  const productColumns = db.prepare('PRAGMA table_info(products)').all();
+  const hasImageUrl = productColumns.some((col) => col.name === 'image_url');
+  if (!hasImageUrl) {
+    db.exec("ALTER TABLE products ADD COLUMN image_url TEXT NOT NULL DEFAULT '';");
+  }
 }
 
 /**

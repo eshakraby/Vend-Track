@@ -48,6 +48,7 @@ function getInventory(req, res, next) {
         p.category,
         p.price,
         p.expiry_date,
+        p.image_url,
         CASE WHEN i.quantity <= i.minimum_stock_level THEN 1 ELSE 0 END AS is_low_stock
       FROM inventory i
       JOIN machines m ON i.machine_id = m.id
@@ -77,7 +78,8 @@ function getLowStockAlerts(_req, res, next) {
         m.status AS machine_status,
         p.product_code,
         p.name AS product_name,
-        p.category
+        p.category,
+        p.image_url
       FROM inventory i
       JOIN machines m ON i.machine_id = m.id
       JOIN products p ON i.product_id = p.id
@@ -300,7 +302,8 @@ function updateInventoryStock(req, res, next) {
           m.machine_code,
           m.name AS machine_name,
           p.product_code,
-          p.name AS product_name
+          p.name AS product_name,
+          p.image_url
         FROM inventory i
         JOIN machines m ON i.machine_id = m.id
         JOIN products p ON i.product_id = p.id

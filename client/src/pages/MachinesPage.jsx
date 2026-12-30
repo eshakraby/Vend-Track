@@ -4,6 +4,7 @@ import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import Modal from '../components/Modal';
+import ProductThumbnail from '../components/ProductThumbnail';
 import StatusBadge from '../components/StatusBadge';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
@@ -412,7 +413,12 @@ export default function MachinesPage() {
                     {detailMachine.products.map((p) => (
                       <tr key={p.inventory_id}>
                         <td><span className="code-pill">{p.slot_code || '—'}</span></td>
-                        <td>{p.name}</td>
+                        <td>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <ProductThumbnail src={p.image_url} alt={p.name} size={32} />
+                            <span>{p.name}</span>
+                          </div>
+                        </td>
                         <td>{formatCurrency(p.price)}</td>
                         <td>
                           <span className={`badge ${p.quantity <= p.minimum_stock_level ? 'badge-warning' : 'badge-success'}`}>

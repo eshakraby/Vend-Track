@@ -25,7 +25,8 @@ function getMonitoringOverview(_req, res, next) {
         p.product_code,
         p.name AS product_name,
         p.category,
-        p.price
+        p.price,
+        p.image_url
       FROM inventory i
       JOIN products p ON i.product_id = p.id
       ORDER BY i.slot_code ASC, p.name ASC

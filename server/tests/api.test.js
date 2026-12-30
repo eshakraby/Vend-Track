@@ -420,3 +420,249 @@ test('6. Project Evaluator Demo Access: read-only access allowed and all write o
   const evalLogout = await api('/api/auth/logout', { method: 'POST' });
   assert.equal(evalLogout.status, 200);
 });
+
+test('7. Product image_url support, validation, query propagation, and safe legacy DB migration', async () => {
+  // Log back in as admin (password updated in test 5)
+  authToken = '';
+  const adminLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: 'admin@vendtrack.com', password: 'NewPassword456!' }),
+  });
+  assert.equal(adminLogin.status, 200);
+  authToken = adminLogin.data.token;
+
+  // Reject invalid image URLs on create
+  for (const badUrl of ['javascript:alert(1)', 'not-a-valid-url', '//evil.example/img.png', 12345, `https://example.com/${'a'.repeat(1000)}.png`]) {
+    const badRes = await api('/api/products', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Invalid Image Product',
+        category: 'Beverages',
+        price: 1.99,
+        image_url: badUrl,
+      }),
+    });
+    assert.equal(badRes.status, 400, `Expected 400 for invalid image_url: ${String(badUrl).slice(0, 30)}`);
+  }
+
+  // Create product with valid image_url and machine assignment
+  const imgUrl = 'https://res.cloudinary.com/demo/image/upload/v1/sample.jpg';
+  const machinesRes = await api('/api/machines?search=VM-101');
+  const vm101 = machinesRes.data.machines[0];
+
+  const createRes = await api('/api/products', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Image Verified Drink',
+      category: 'Beverages',
+      price: 2.4,
+      minimum_stock_level: 4,
+      image_url: imgUrl,
+      machine_id: vm101.id,
+      quantity: 3,
+      slot_code: 'D9',
+    }),
+  });
+  assert.equal(createRes.status, 201);
+  assert.equal(createRes.data.product.image_url, imgUrl);
+  const prodId = createRes.data.product.id;
+
+  // Verify image_url is returned in product, inventory, low-stock alerts, machine detail, and monitoring
+  const singleProd = await api(`/api/products/${prodId}`);
+  assert.equal(singleProd.status, 200);
+  assert.equal(singleProd.data.product.image_url, imgUrl);
+
+  const invRes = await api(`/api/inventory?machine_id=${vm101.id}`);
+  const invItem = invRes.data.inventory.find((i) => i.product_id === prodId);
+  assert.equal(invItem.image_url, imgUrl);
+
+  const alertsRes = await api('/api/inventory/alerts');
+  const alertItem = alertsRes.data.alerts.find((a) => a.product_id === prodId);
+  assert.equal(alertItem.image_url, imgUrl);
+
+  const machDetail = await api(`/api/machines/${vm101.id}`);
+  const machProd = machDetail.data.products.find((p) => p.product_id === prodId);
+  assert.equal(machProd.image_url, imgUrl);
+
+  const monRes = await api('/api/monitoring');
+  const monVm = monRes.data.machines.find((m) => m.id === vm101.id);
+  const monItem = monVm.items.find((i) => i.product_id === prodId);
+  assert.equal(monItem.image_url, imgUrl);
+
+  // Update product without image_url preserves existing image_url
+  const keepRes = await api(`/api/products/${prodId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ name: 'Image Verified Drink v2' }),
+  });
+  assert.equal(keepRes.status, 200);
+  assert.equal(keepRes.data.product.image_url, imgUrl);
+
+  // Reject invalid image_url on update
+  const badUpdate = await api(`/api/products/${prodId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ image_url: 'data:text/html,<script>alert(1)</script>' }),
+  });
+  assert.equal(badUpdate.status, 400);
+
+  // Clear image_url on update
+  const clearRes = await api(`/api/products/${prodId}`, {
+    method: 'PUT',
+    body: JSON.stringify({ image_url: '' }),
+  });
+  assert.equal(clearRes.status, 200);
+  assert.equal(clearRes.data.product.image_url, '');
+
+  // Clean up test product
+  const delRes = await api(`/api/products/${prodId}`, { method: 'DELETE' });
+  assert.equal(delRes.status, 200);
+
+  // Test non-destructive migration on a legacy database missing products.image_url
+  const { DatabaseSync } = require('node:sqlite');
+  const { execFileSync } = require('node:child_process');
+  const legacyDbFile = path.join(os.tmpdir(), `vendtrack-legacy-${Date.now()}.db`);
+
+  try {
+    const legacyDb = new DatabaseSync(legacyDbFile);
+    legacyDb.exec(`
+      CREATE TABLE products (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        product_code TEXT NOT NULL UNIQUE,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL,
+        price REAL NOT NULL,
+        minimum_stock_level INTEGER NOT NULL DEFAULT 5,
+        expiry_date TEXT,
+        description TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      INSERT INTO products (product_code, name, category, price)
+      VALUES ('PRD-LEGACY', 'Legacy Drink', 'Beverages', 1.75);
+    `);
+    legacyDb.close();
+
+    // Requiring database/db.js executes initializeDatabase() against legacyDbFile
+    execFileSync(
+      process.execPath,
+      ['-e', "require('./database/db');"],
+      {
+        cwd: path.join(__dirname, '..'),
+        env: { ...process.env, DB_PATH: legacyDbFile },
+      }
+    );
+
+    const migratedDb = new DatabaseSync(legacyDbFile);
+    const cols = migratedDb.prepare('PRAGMA table_info(products)').all().map((c) => c.name);
+    assert.ok(cols.includes('image_url'), 'Expected image_url column after migration');
+    const row = migratedDb.prepare("SELECT * FROM products WHERE product_code = 'PRD-LEGACY'").get();
+    assert.equal(row.name, 'Legacy Drink');
+    assert.equal(row.image_url, '');
+    migratedDb.close();
+  } finally {
+    for (const suffix of ['', '-wal', '-shm']) {
+      const f = `${legacyDbFile}${suffix}`;
+      if (fs.existsSync(f)) {
+        try { fs.unlinkSync(f); } catch (_) {}
+      }
+    }
+  }
+});
+
+test('8. Product image upload endpoint: auth, evaluator 403, multer validation, and Cloudinary integration', async () => {
+  // 1. Unauthenticated upload rejected (401)
+  const unauthRes = await fetch(`${baseUrl}/api/products/upload-image`, { method: 'POST' });
+  assert.equal(unauthRes.status, 401);
+
+  // 2. Evaluator upload blocked (403)
+  const evalLogin = await api('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ email: 'evaluator@vendtrack.com', password: 'Evaluator123!' }),
+  });
+  assert.equal(evalLogin.status, 200);
+  const evalForm = new FormData();
+  evalForm.append('image', new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }), 'test.png');
+  const evalUpload = await fetch(`${baseUrl}/api/products/upload-image`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${evalLogin.data.token}` },
+    body: evalForm,
+  });
+  assert.equal(evalUpload.status, 403);
+
+  // 3. Admin missing file -> 400
+  const adminFormEmpty = new FormData();
+  const emptyUpload = await fetch(`${baseUrl}/api/products/upload-image`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authToken}` },
+    body: adminFormEmpty,
+  });
+  assert.equal(emptyUpload.status, 400);
+
+  // 4. Admin invalid MIME type -> 400
+  const badTypeForm = new FormData();
+  badTypeForm.append('image', new Blob(['hello'], { type: 'text/plain' }), 'notes.txt');
+  const badTypeUpload = await fetch(`${baseUrl}/api/products/upload-image`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authToken}` },
+    body: badTypeForm,
+  });
+  assert.equal(badTypeUpload.status, 400);
+
+  // 5. Admin oversized (> 2MB) -> 400
+  const bigForm = new FormData();
+  bigForm.append('image', new Blob([Buffer.alloc(2 * 1024 * 1024 + 10)], { type: 'image/png' }), 'big.png');
+  const bigUpload = await fetch(`${baseUrl}/api/products/upload-image`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authToken}` },
+    body: bigForm,
+  });
+  assert.equal(bigUpload.status, 400);
+
+  // 6. Unconfigured Cloudinary env vars -> clean 503
+  delete process.env.CLOUDINARY_CLOUD_NAME;
+  delete process.env.CLOUDINARY_API_KEY;
+  delete process.env.CLOUDINARY_API_SECRET;
+  const validForm = new FormData();
+  validForm.append('image', new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }), 'drink.png');
+  const unconfUpload = await fetch(`${baseUrl}/api/products/upload-image`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${authToken}` },
+    body: validForm,
+  });
+  assert.equal(unconfUpload.status, 503);
+
+  // 7. Configured Cloudinary -> streams buffer and returns secure_url
+  const { v2: cloudinary } = require('cloudinary');
+  const { Writable } = require('node:stream');
+  const origUploadStream = cloudinary.uploader.upload_stream;
+  process.env.CLOUDINARY_CLOUD_NAME = 'demo';
+  process.env.CLOUDINARY_API_KEY = 'key';
+  process.env.CLOUDINARY_API_SECRET = 'secret';
+
+  cloudinary.uploader.upload_stream = (_opts, cb) => {
+    const ws = new Writable({
+      write(_chunk, _enc, next) { next(); },
+    });
+    ws.on('finish', () => {
+      cb(null, { secure_url: 'https://res.cloudinary.com/demo/image/upload/v1/vend-track/products/drink.png' });
+    });
+    return ws;
+  };
+
+  try {
+    const mockForm = new FormData();
+    mockForm.append('image', new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47])], { type: 'image/png' }), 'drink.png');
+    const okUpload = await fetch(`${baseUrl}/api/products/upload-image`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${authToken}` },
+      body: mockForm,
+    });
+    assert.equal(okUpload.status, 200);
+    const okData = await okUpload.json();
+    assert.equal(okData.image_url, 'https://res.cloudinary.com/demo/image/upload/v1/vend-track/products/drink.png');
+  } finally {
+    cloudinary.uploader.upload_stream = origUploadStream;
+    delete process.env.CLOUDINARY_CLOUD_NAME;
+    delete process.env.CLOUDINARY_API_KEY;
+    delete process.env.CLOUDINARY_API_SECRET;
+  }
+});

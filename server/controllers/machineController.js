@@ -74,7 +74,8 @@ function getMachineById(req, res, next) {
         p.name,
         p.category,
         p.price,
-        p.expiry_date
+        p.expiry_date,
+        p.image_url
       FROM inventory i
       JOIN products p ON i.product_id = p.id
       WHERE i.machine_id = ?

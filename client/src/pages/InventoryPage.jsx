@@ -4,6 +4,7 @@ import api, { getErrorMessage } from '../services/api';
 import { useToast } from '../hooks/useToast';
 import { useAuth } from '../hooks/useAuth';
 import Modal from '../components/Modal';
+import ProductThumbnail from '../components/ProductThumbnail';
 import StatusBadge from '../components/StatusBadge';
 import LoadingState from '../components/LoadingState';
 import EmptyState from '../components/EmptyState';
@@ -250,9 +251,14 @@ export default function InventoryPage() {
                       </td>
                       <td><span className="code-pill">{item.slot_code || '—'}</span></td>
                       <td>
-                        <strong>{item.product_name}</strong>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                          {item.product_code} • {item.category}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                          <ProductThumbnail src={item.image_url} alt={item.product_name} size={36} />
+                          <div>
+                            <strong>{item.product_name}</strong>
+                            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                              {item.product_code} • {item.category}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td>{formatCurrency(item.price)}</td>
@@ -317,7 +323,15 @@ export default function InventoryPage() {
                     <tr key={a.id}>
                       <td><span className="code-pill">{a.machine_code}</span> {a.machine_name}</td>
                       <td><span className="code-pill">{a.slot_code || '—'}</span></td>
-                      <td><strong>{a.product_name}</strong> ({a.product_code})</td>
+                      <td>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <ProductThumbnail src={a.image_url} alt={a.product_name} size={32} />
+                          <div>
+                            <strong>{a.product_name}</strong>{' '}
+                            <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>({a.product_code})</span>
+                          </div>
+                        </div>
+                      </td>
                       <td>
                         <StatusBadge status={a.quantity === 0 ? 'Out of Stock' : 'Low Stock'} />{' '}
                         <strong style={{ marginLeft: 6 }}>{a.quantity}</strong>

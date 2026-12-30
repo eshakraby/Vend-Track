@@ -1,5 +1,41 @@
 const { db, runInTransaction } = require('../database/db');
 const { generateNextCode, parsePositiveInt, parseNonNegativeInt } = require('../utils/codeGenerator');
+const { uploadProductImageBuffer } = require('../utils/cloudinary');
+
+function validateImageUrl(value) {
+  if (value === undefined || value === null) {
+    return { valid: true, value: '' };
+  }
+  if (typeof value !== 'string') {
+    return { valid: false, message: 'Image URL must be a string.' };
+  }
+
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return { valid: true, value: '' };
+  }
+  if (trimmed.length > 1000) {
+    return { valid: false, message: 'Image URL must be 1000 characters or fewer.' };
+  }
+
+  // Allow relative app-served paths like /images/products/cola.png (disallow protocol-relative //)
+  if (trimmed.startsWith('/')) {
+    if (trimmed.startsWith('//') || /\s/.test(trimmed)) {
+      return { valid: false, message: 'Image URL path is invalid.' };
+    }
+    return { valid: true, value: trimmed };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { valid: false, message: 'Image URL must use http://, https://, or a relative / path.' };
+    }
+    return { valid: true, value: trimmed };
+  } catch (_) {
+    return { valid: false, message: 'Please provide a valid image URL (http://, https://, or / path).' };
+  }
+}
 
 function enrichProductsWithAssignments(products) {
   const assignments = db.prepare(`
@@ -116,6 +152,7 @@ function createProduct(req, res, next) {
       minimum_stock_level = 5,
       expiry_date = '',
       description = '',
+      image_url = '',
       machine_id,
       quantity = 0,
       slot_code = '',
@@ -143,14 +180,19 @@ function createProduct(req, res, next) {
       return res.status(400).json({ message: 'Initial quantity must be a non-negative integer.' });
     }
 
+    const imageValidation = validateImageUrl(image_url);
+    if (!imageValidation.valid) {
+      return res.status(400).json({ message: imageValidation.message });
+    }
+
     const code = product_code && String(product_code).trim()
       ? String(product_code).trim().toUpperCase()
       : generateNextCode('products', 'product_code', 'PRD', 1);
 
     const createdProduct = runInTransaction(() => {
       const info = db.prepare(`
-        INSERT INTO products (product_code, name, category, price, minimum_stock_level, expiry_date, description)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO products (product_code, name, category, price, minimum_stock_level, expiry_date, description, image_url)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         code,
         String(name).trim(),
@@ -158,7 +200,8 @@ function createProduct(req, res, next) {
         Number(parsedPrice.toFixed(2)),
         minStock,
         expiry_date ? String(expiry_date).trim() : null,
-        String(description || '').trim()
+        String(description || '').trim(),
+        imageValidation.value
       );
 
       const newProductId = Number(info.lastInsertRowid);
@@ -235,6 +278,7 @@ function updateProduct(req, res, next) {
       minimum_stock_level = existing.minimum_stock_level,
       expiry_date = existing.expiry_date,
       description = existing.description,
+      image_url = existing.image_url,
     } = req.body;
 
     if (!String(name).trim()) {
@@ -254,10 +298,15 @@ function updateProduct(req, res, next) {
       return res.status(400).json({ message: 'Minimum stock level must be a non-negative integer.' });
     }
 
+    const imageValidation = validateImageUrl(image_url);
+    if (!imageValidation.valid) {
+      return res.status(400).json({ message: imageValidation.message });
+    }
+
     runInTransaction(() => {
       db.prepare(`
         UPDATE products
-        SET product_code = ?, name = ?, category = ?, price = ?, minimum_stock_level = ?, expiry_date = ?, description = ?, updated_at = datetime('now')
+        SET product_code = ?, name = ?, category = ?, price = ?, minimum_stock_level = ?, expiry_date = ?, description = ?, image_url = ?, updated_at = datetime('now')
         WHERE id = ?
       `).run(
         String(product_code).trim().toUpperCase(),
@@ -267,6 +316,7 @@ function updateProduct(req, res, next) {
         minStock,
         expiry_date ? String(expiry_date).trim() : null,
         String(description || '').trim(),
+        imageValidation.value,
         id
       );
 
@@ -343,6 +393,22 @@ function deleteProduct(req, res, next) {
   }
 }
 
+async function uploadProductImage(req, res, next) {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: 'Please select an image file to upload.' });
+    }
+
+    const result = await uploadProductImageBuffer(req.file.buffer);
+    res.json({
+      message: 'Product image uploaded successfully.',
+      image_url: result.secure_url,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   getAllProducts,
   getProductById,
@@ -350,4 +416,5 @@ module.exports = {
   updateProduct,
   updateProductPrice,
   deleteProduct,
+  uploadProductImage,
 };
